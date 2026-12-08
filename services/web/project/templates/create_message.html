@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Create message</title></head>
+<body>
+  {% include "_nav.html" %}
+  <h1>Create message</h1>
+  {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+  <form method="post">
+    <label>Message <textarea name="body" required></textarea></label>
+    <button type="submit">Post</button>
+  </form>
+</body>
+</html>

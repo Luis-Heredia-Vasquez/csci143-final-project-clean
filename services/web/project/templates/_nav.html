@@ -1,0 +1,11 @@
+<nav>
+  <a href="/">Home</a>
+  <a href="/search">Search</a>
+  {% if session.get("user_id") %}
+    <a href="/create_message">Create message</a>
+    <a href="/logout">Log out</a>
+  {% else %}
+    <a href="/login">Log in</a>
+    <a href="/create_account">Create account</a>
+  {% endif %}
+</nav>

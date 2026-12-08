@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Search messages</title></head>
+<body>
+  {% include "_nav.html" %}
+  <h1>Search messages</h1>
+  <form method="get" action="/search">
+    <label>Search terms <input name="q" value="{{ query }}" required></label>
+    <button type="submit">Search</button>
+  </form>
+
+  {% if suggestion %}
+    <p>Did you mean <a href="{{ url_for('search', q=suggestion) }}">{{ suggestion }}</a>?</p>
+  {% endif %}
+
+  {% if query %}
+    {% for message in messages %}
+      <article>
+        <p><strong>{{ message.author }}</strong>
+           · {{ message.created_at or "Time unknown" }}</p>
+        <p>{{ message.highlighted }}</p>
+      </article>
+      <hr>
+    {% else %}
+      <p>No matching messages.</p>
+    {% endfor %}
+
+    {% if page > 1 %}
+      <a href="{{ url_for('search', q=query, page=page - 1) }}">Previous</a>
+    {% endif %}
+    {% if has_next %}
+      <a href="{{ url_for('search', q=query, page=page + 1) }}">Next</a>
+    {% endif %}
+  {% endif %}
+</body>
+</html>

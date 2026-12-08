@@ -1,0 +1,22 @@
+services:
+  web:
+    build: ./services/web
+    command: python manage.py run -h 0.0.0.0
+    volumes:
+      - ./services/web/:/usr/src/app/
+    ports:
+      - 1135:5000
+    env_file:
+      - ./.env.dev
+    depends_on:
+      - pg_normalized_batch
+
+  pg_normalized_batch:
+    build: services/postgres
+    volumes:
+      - ./:/tmp/db
+      - $HOME/bigdata/pg_normalized_batch:/var/lib/postgresql/data
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=pass
+      - PGUSER=postgres
