@@ -123,4 +123,12 @@ CREATE TABLE search_words (
 );
 CREATE INDEX search_words_trgm_idx ON search_words USING gin (word gin_trgm_ops);
 
+CREATE TABLE load_runs (
+    id_load_runs BIGSERIAL PRIMARY KEY,
+    archive_name TEXT NOT NULL,
+    completed_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    tweets_loaded INTEGER NOT NULL CHECK (tweets_loaded >= 0)
+);
+CREATE INDEX load_runs_archive_idx ON load_runs (archive_name);
+
 COMMIT;

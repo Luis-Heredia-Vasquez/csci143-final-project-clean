@@ -421,6 +421,7 @@ if __name__ == '__main__':
     # we reverse sort the filenames because this results in fewer updates to the users table,
     # which prevents excessive dead tuples and autovacuums
     for filename in sorted(args.inputs, reverse=True):
+        archive_count = 0
         with zipfile.ZipFile(filename, 'r') as archive: 
             print(datetime.datetime.now(),filename)
             for subfilename in sorted(archive.namelist(), reverse=True):
@@ -428,8 +429,19 @@ if __name__ == '__main__':
                     tweets = []
                     for line in f:
                         tweets.append(json.loads(line))
+                        archive_count += 1
                         if len(tweets) >= args.batch_size:
                             insert_tweets(connection, tweets, args.batch_size)
                             tweets = []
                     if tweets:
                         insert_tweets(connection, tweets, args.batch_size)
+
+        with connection.begin():
+            connection.execute(
+                sqlalchemy.sql.text(
+                    "INSERT INTO load_runs (archive_name, tweets_loaded) "
+                    "VALUES (:archive_name, :tweets_loaded)"
+                ),
+                {"archive_name": filename, "tweets_loaded": archive_count},
+            )
+        print("Completed", filename, "tweets:", archive_count)
