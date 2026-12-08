@@ -1,116 +1,24 @@
-# Flask on Docker
+# CSCI143 Final Project
 
-[![Build](https://github.com/Luis-Heredia-Vasquez/flask-on-docker/actions/workflows/build.yml/badge.svg)](https://github.com/Luis-Heredia-Vasquez/flask-on-docker/actions/workflows/build.yml)
-
-This repository contains a Dockerized Flask web service built with Flask, Postgres, Gunicorn, and Nginx. The app connects to a Postgres database, serves static files through Nginx, and supports user-uploaded media files.
-
-## Demo
-
-![Demo of Flask image upload app](docs/demo.gif)
+A Flask application for browsing, posting, and searching tweets. It uses PostgreSQL for accounts and messages, RUM for ranked full-text search, and `pg_trgm` for spelling suggestions.
 
 ## Development
 
-Build and start the development containers:
+Configure `.env.dev` locally. The development database uses the existing `pg_normalized_batch` data directory from the Twitter indexes assignment.
 
-```bash
-docker compose up -d --build
-```
+    docker compose up -d --build
+    curl -I http://localhost:1135/
+    ./test.sh
 
-Create the database table:
+The application runs on port **1135**. The development database already contains the large `users` and `tweets` tables; do not initialize its schema again.
 
-```bash
-docker compose exec web python manage.py create_db
-```
+## Fresh database and production
 
-Seed the database with a sample user:
+A new database automatically loads `services/postgres/schema.sql` on its first startup. The tweet archives and database data are not stored in GitHub. Use `load_data.sh` to import tweet ZIP files into the database selected by the Compose configuration. Populate `search_words` with `services/postgres/refresh_search_words.sql` to enable spelling suggestions.
 
-```bash
-docker compose exec web python manage.py seed_db
-```
+Production uses `docker-compose.prod.yml` with PostgreSQL, Gunicorn, and Nginx. Configure `.env.prod` and `.env.prod.db` locally before starting it. Development and production both use port 1135, so stop the development web service before starting production:
 
-Open the app:
+    docker compose stop web
+    docker compose -f docker-compose.prod.yml up -d --build
 
-```bash
-curl localhost:1135
-```
-
-Expected output:
-
-```json
-{"hello":"world"}
-```
-
-Stop the development containers:
-
-```bash
-docker compose down -v
-```
-
-## Production
-
-Production environment files are ignored by Git. Create `.env.prod` and `.env.prod.db` locally before running production.
-
-Build and start the production stack:
-
-```bash
-docker compose -f docker-compose.prod.yml up -d --build
-```
-
-Create the database table:
-
-```bash
-docker compose -f docker-compose.prod.yml exec web python manage.py create_db
-```
-
-Open the app through Nginx:
-
-```bash
-curl localhost:1135
-```
-
-Test the static file:
-
-```bash
-curl localhost:1135/static/hello.txt
-```
-
-Open the upload form:
-
-```bash
-curl localhost:1135/upload
-```
-
-Upload and view a file from the terminal:
-
-```bash
-echo "test upload" > test.txt
-curl -F "file=@test.txt" localhost:1135/upload
-curl localhost:1135/media/test.txt
-```
-
-Stop the production containers:
-
-```bash
-docker compose -f docker-compose.prod.yml down -v
-```
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+Do not use `down -v`: removing volumes can delete the database.
