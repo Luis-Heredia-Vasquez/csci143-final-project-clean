@@ -211,11 +211,11 @@ def search():
     if query:
         for match in re.finditer(r"[A-Za-z]{3,}", query):
             word = match.group().lower()
-            exists = db.session.execute(
-                text("SELECT 1 FROM search_words WHERE word = :word"),
+            frequency = db.session.execute(
+                text("SELECT document_count FROM search_words WHERE word = :word"),
                 {"word": word},
-            ).first()
-            if exists:
+            ).scalar_one_or_none() or 0
+            if frequency >= 1000:
                 continue
 
             db.session.execute(
@@ -226,11 +226,13 @@ def search():
                     SELECT word
                     FROM search_words
                     WHERE word % :word
-                    ORDER BY similarity(word, :word)
-                             + 0.05 * ln(1 + document_count) DESC
+                      AND word <> :word
+                      AND document_count >= greatest(10 * :frequency, 100)
+                    ORDER BY similarity(word, :word) DESC,
+                             document_count DESC
                     LIMIT 1
                 """),
-                {"word": word},
+                {"word": word, "frequency": frequency},
             ).scalar_one_or_none()
             if candidate:
                 suggestion = (
