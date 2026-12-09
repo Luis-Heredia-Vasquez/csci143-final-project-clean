@@ -261,9 +261,16 @@ def search():
         for match in re.finditer(r"[A-Za-z]{3,}", query):
             word = match.group().lower()
             frequency = db.session.execute(
-                text("SELECT document_count FROM search_words WHERE word = :word"),
+                text("""
+                    SELECT COALESCE(MAX(document_count), 0)
+                    FROM search_words
+                    WHERE word = :word
+                       OR word = ANY(
+                           tsvector_to_array(to_tsvector('english', :word))
+                       )
+                """),
                 {"word": word},
-            ).scalar_one_or_none() or 0
+            ).scalar_one()
             if frequency == 0 and messages:
                 continue
             if frequency >= 1000:
