@@ -208,38 +208,14 @@ def search():
     has_next = False
     suggestion = None
 
+    searchable = False
     if query:
-        for match in re.finditer(r"[A-Za-z]{3,}", query):
-            word = match.group().lower()
-            frequency = db.session.execute(
-                text("SELECT document_count FROM search_words WHERE word = :word"),
-                {"word": word},
-            ).scalar_one_or_none() or 0
-            if frequency >= 1000:
-                continue
+        searchable = db.session.execute(
+            text("SELECT numnode(websearch_to_tsquery('english', :query))"),
+            {"query": query},
+        ).scalar_one() > 0
 
-            db.session.execute(
-                text("SELECT set_config('pg_trgm.similarity_threshold', '0.2', true)")
-            )
-            candidate = db.session.execute(
-                text("""
-                    SELECT word
-                    FROM search_words
-                    WHERE word % :word
-                      AND word <> :word
-                      AND document_count >= greatest(10 * :frequency, 100)
-                    ORDER BY similarity(word, :word) DESC,
-                             document_count DESC
-                    LIMIT 1
-                """),
-                {"word": word, "frequency": frequency},
-            ).scalar_one_or_none()
-            if candidate:
-                suggestion = (
-                    query[:match.start()] + candidate + query[match.end():]
-                )
-                break
-
+    if searchable:
         rows = db.session.execute(
             text("""
                 WITH search_query AS (
@@ -281,6 +257,39 @@ def search():
             dict(row, highlighted=highlighted_text(row["headline"]))
             for row in rows[:20]
         ]
+
+        for match in re.finditer(r"[A-Za-z]{3,}", query):
+            word = match.group().lower()
+            frequency = db.session.execute(
+                text("SELECT document_count FROM search_words WHERE word = :word"),
+                {"word": word},
+            ).scalar_one_or_none() or 0
+            if frequency == 0 and messages:
+                continue
+            if frequency >= 1000:
+                continue
+
+            db.session.execute(
+                text("SELECT set_config('pg_trgm.similarity_threshold', '0.2', true)")
+            )
+            candidate = db.session.execute(
+                text("""
+                    SELECT word
+                    FROM suggestion_words
+                    WHERE word % :word
+                      AND word <> :word
+                      AND document_count >= greatest(10 * :frequency, 100)
+                    ORDER BY similarity(word, :word) DESC,
+                             document_count DESC
+                    LIMIT 1
+                """),
+                {"word": word, "frequency": frequency},
+            ).scalar_one_or_none()
+            if candidate:
+                suggestion = (
+                    query[:match.start()] + candidate + query[match.end():]
+                )
+                break
 
     return render_template(
         "search.html",

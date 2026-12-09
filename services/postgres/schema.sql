@@ -123,6 +123,13 @@ CREATE TABLE search_words (
 );
 CREATE INDEX search_words_trgm_idx ON search_words USING gin (word gin_trgm_ops);
 
+CREATE TABLE suggestion_words (
+    word TEXT PRIMARY KEY,
+    document_count INTEGER NOT NULL CHECK (document_count >= 1000)
+);
+CREATE INDEX suggestion_words_trgm_idx
+    ON suggestion_words USING gin (word gin_trgm_ops);
+
 CREATE TABLE load_runs (
     id_load_runs BIGSERIAL PRIMARY KEY,
     archive_name TEXT NOT NULL,
