@@ -1,6 +1,7 @@
 
 services:
   web:
+    restart: unless-stopped
     build:
       context: ./services/web
       dockerfile: Dockerfile.prod
@@ -16,6 +17,7 @@ services:
       - db
 
   db:
+    restart: unless-stopped
     build: ./services/postgres
     volumes:
       - postgres_data_prod:/var/lib/postgresql/data/
@@ -23,6 +25,7 @@ services:
       - ./.env.prod.db
 
   nginx:
+    restart: unless-stopped
     build: ./services/nginx
     volumes:
       - static_volume:/home/app/web/project/static
