@@ -1,5 +1,7 @@
 # CSCI143 Final Project
 
+[![CI](https://github.com/Luis-Heredia-Vasquez/csci143-final-project-clean/actions/workflows/build.yml/badge.svg)](https://github.com/Luis-Heredia-Vasquez/csci143-final-project-clean/actions/workflows/build.yml)
+
 A Flask application for browsing, posting, and searching tweets. It uses PostgreSQL for accounts and messages, RUM for ranked full-text search, and `pg_trgm` for spelling suggestions.
 
 ## Development
