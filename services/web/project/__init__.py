@@ -29,13 +29,7 @@ def home():
                 ORDER BY created_at DESC NULLS LAST, id_tweets DESC
                 LIMIT :limit OFFSET :offset
             ) AS t
-            LEFT JOIN LATERAL (
-                SELECT screen_name, name
-                FROM users
-                WHERE id_users = t.id_users
-                ORDER BY updated_at DESC NULLS LAST
-                LIMIT 1
-            ) AS u ON true
+            LEFT JOIN users AS u ON u.id_users = t.id_users
             ORDER BY t.created_at DESC NULLS LAST, t.id_tweets DESC
         """),
         {"limit": page_size + 1, "offset": (page - 1) * page_size},
@@ -220,13 +214,7 @@ def search():
                              <=> search_query.q
                     LIMIT :limit OFFSET :offset
                 ) AS t ON true
-                LEFT JOIN LATERAL (
-                    SELECT screen_name, name
-                    FROM users
-                    WHERE id_users = t.id_users
-                    ORDER BY updated_at DESC NULLS LAST
-                    LIMIT 1
-                ) AS u ON true
+                LEFT JOIN users AS u ON u.id_users = t.id_users
                 ORDER BY to_tsvector('english', COALESCE(t.text, ''))
                          <=> search_query.q
             """),
